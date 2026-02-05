@@ -19,14 +19,14 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         val grid = findViewById<GridLayout>(R.id.pixelGrid)
-
+        val size = 20
         val letterA = LetterRepository.alphabet[0]
 
-        drawLetterToGrid(grid,letterA)
+        drawLetterToGrid(grid,letterA, size)
     }
 }
 
-fun drawLetterToGrid(gridLayout: GridLayout, letter: PixelLetter){
+fun drawLetterToGrid(gridLayout: GridLayout, letter: PixelLetter, pixelSize: Int){
     gridLayout.removeAllViews()
 
     for(row in 0 until 7){
@@ -36,16 +36,16 @@ fun drawLetterToGrid(gridLayout: GridLayout, letter: PixelLetter){
             //square view
             val pixelView = View(gridLayout.context).apply {
                 layoutParams = GridLayout.LayoutParams().apply {
-                    width = 20
-                    height = 20
-                    setMargins(2,2,2,2)
+                    width = pixelSize
+                    height = pixelSize
+                    setMargins(1,1,1,1)
                 }
 
                 //set color
                 setBackgroundColor(when(state){
                     DotState.YES -> Color.GREEN
-                    DotState.NO -> Color.RED
-                    DotState.UNKNOWN -> Color.LTGRAY
+                    DotState.NO -> Color.LTGRAY
+                    DotState.UNKNOWN -> Color.WHITE
                 })
             }
             gridLayout.addView(pixelView)
