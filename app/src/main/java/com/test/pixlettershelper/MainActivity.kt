@@ -26,14 +26,15 @@ class MainActivity : AppCompatActivity() {
         val row2 = findViewById<LinearLayout>(R.id.row2Layout)
         val row3 = findViewById<LinearLayout>(R.id.row3Layout)
 
-        fillRow(row1, "QWERTYUIOP")
-        fillRow(row2, "ASDFGHJKL")
-        fillRow(row3, "ZXCVBNM")
+        val bigGrid = findViewById<GridLayout>(R.id.pixelGrid)
+        fillRow(row1, "QWERTYUIOP", bigGrid)
+        fillRow(row2, "ASDFGHJKL", bigGrid)
+        fillRow(row3, "ZXCVBNM", bigGrid)
 
         addBackspaceButton(row3)
     }
 
-    private fun fillRow(linearLayout: LinearLayout, keys: String){
+    private fun fillRow(linearLayout: LinearLayout, keys: String, mainGrid: GridLayout){
         for (char in keys){
             val letterData = LetterRepository.alphabet.find {it.char == char }
 
@@ -47,6 +48,9 @@ class MainActivity : AppCompatActivity() {
                 drawLetterToGrid(grid,letterData, 6)
 
                 keyView.setOnClickListener {
+                    drawLetterToGrid(mainGrid, letterData, 40)
+
+                    setupPixelClicks(mainGrid)
 
                 }
 
@@ -57,8 +61,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun addBackspaceButton(linearLayout: LinearLayout) {
         val backspaceView = android.widget.ImageButton(this).apply {
-            setImageResource(android.R.drawable.ic_input_delete) // Стандартна іконка
-            setBackgroundColor(Color.TRANSPARENT) // Прозорий фон
+            setImageResource(android.R.drawable.ic_input_delete)
+            setBackgroundColor(Color.TRANSPARENT)
             setPadding(20, 20, 20, 20)
 
             setOnClickListener {
@@ -88,8 +92,35 @@ class MainActivity : AppCompatActivity() {
                         DotState.NO -> Color.LTGRAY
                         DotState.UNKNOWN -> Color.WHITE
                     })
+                    tag = if (state == DotState.YES) DotState.YES else DotState.UNKNOWN
                 }
                 gridLayout.addView(pixelView)
+            }
+        }
+    }
+
+    private fun setupPixelClicks(gridLayout: GridLayout){
+        for (i in 0 until gridLayout.childCount){
+            val pixelView = gridLayout.getChildAt(i)
+
+            pixelView.setOnClickListener { view ->
+                val background = view.background
+
+                val currentState = view.tag as? DotState ?: DotState.UNKNOWN
+
+                val nextState = when(currentState) {
+                    DotState.UNKNOWN -> DotState.YES
+                    DotState.YES -> DotState.NO
+                    DotState.NO -> DotState.UNKNOWN
+                }
+
+                view.setBackgroundColor(when(nextState) {
+                    DotState.YES -> Color.GREEN
+                    DotState.NO -> Color.RED
+                    DotState.UNKNOWN -> Color.LTGRAY
+                })
+
+                view.tag = nextState
             }
         }
     }
