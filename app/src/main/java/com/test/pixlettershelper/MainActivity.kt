@@ -45,10 +45,10 @@ class MainActivity : AppCompatActivity() {
                 textView.text = char.toString()
 
                 val grid = keyView.findViewById<GridLayout>(R.id.small_grid)
-                drawLetterToGrid(grid,letterData, 6)
+                drawLetterToGrid(grid,letterData, 10)
 
                 keyView.setOnClickListener {
-                    drawLetterToGrid(mainGrid, letterData, 40)
+                    drawLetterToGrid(mainGrid, letterData,40)
 
                     setupPixelClicks(mainGrid)
 
