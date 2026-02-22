@@ -2,7 +2,10 @@ package com.test.pixlettershelper
 
 import android.graphics.Color
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
+import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -25,6 +28,42 @@ class MainActivity : AppCompatActivity() {
         val row1 = findViewById<LinearLayout>(R.id.row1Layout)
         val row2 = findViewById<LinearLayout>(R.id.row2Layout)
         val row3 = findViewById<LinearLayout>(R.id.row3Layout)
+
+        val wordInput = findViewById<EditText>(R.id.word_input)
+        val wordLettersLayout = findViewById<LinearLayout>(R.id.word_letters_layout)
+
+        wordInput.addTextChangedListener(object : TextWatcher{
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+
+            override fun afterTextChanged(s: Editable?) {
+                wordLettersLayout.removeAllViews()
+
+                val text = s.toString()?.uppercase() ?: ""
+
+                for(char in text){
+                    val textView = TextView(this@MainActivity).apply {
+                        this.text = char.toString()
+                        textSize = 24f
+                        setTextColor(Color.WHITE)
+                        setPadding(30,20,30,20)
+                        setBackgroundColor(Color.DKGRAY)
+
+                        val params = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        )
+                        params.setMargins(8,0,8,0)
+                        layoutParams = params
+
+                        setOnClickListener {
+
+                        }
+                    }
+                    wordLettersLayout.addView(textView)
+                }
+            }
+        })
 
         val bigGrid = findViewById<GridLayout>(R.id.pixelGrid)
         fillRow(row1, "QWERTYUIOP", bigGrid)

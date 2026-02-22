@@ -6,17 +6,49 @@
     android:layout_height="match_parent"
     android:background="#121212">
 
+    <LinearLayout
+        android:id="@+id/word_input_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:padding="16dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <EditText
+            android:id="@+id/word_input"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:hint="Enter your word:"
+            android:textColorHint="@color/white"
+            android:textColor="@android:color/white"
+            android:textSize="20sp"
+            android:inputType="textCapCharacters"
+            android:maxLength="5"
+            android:layout_marginTop="40dp"
+            android:gravity="center"
+            android:backgroundTint="@android:color/white" />
+
+        <LinearLayout
+            android:id="@+id/word_letters_layout"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="16dp"/>
+    </LinearLayout>
+
     <GridLayout
         android:id="@+id/pixelGrid"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:columnCount="5"
         android:rowCount="7"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/word_input_container"
         app:layout_constraintBottom_toTopOf="@+id/keyboardContainer"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        />
+        app:layout_constraintEnd_toEndOf="parent" />
 
     <LinearLayout
         android:id="@+id/keyboardContainer"
