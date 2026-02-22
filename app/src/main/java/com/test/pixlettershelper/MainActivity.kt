@@ -29,6 +29,7 @@ class MainActivity : AppCompatActivity() {
         val row2 = findViewById<LinearLayout>(R.id.row2Layout)
         val row3 = findViewById<LinearLayout>(R.id.row3Layout)
 
+        val bigGrid = findViewById<GridLayout>(R.id.pixelGrid)
         val wordInput = findViewById<EditText>(R.id.word_input)
         val wordLettersLayout = findViewById<LinearLayout>(R.id.word_letters_layout)
 
@@ -57,7 +58,12 @@ class MainActivity : AppCompatActivity() {
                         layoutParams = params
 
                         setOnClickListener {
+                            val letterData = LetterRepository.alphabet.find { it.char == char }
 
+                            if (letterData != null){
+                                drawLetterToGrid(bigGrid, letterData,40)
+                                setupPixelClicks(bigGrid)
+                            }
                         }
                     }
                     wordLettersLayout.addView(textView)
@@ -65,7 +71,6 @@ class MainActivity : AppCompatActivity() {
             }
         })
 
-        val bigGrid = findViewById<GridLayout>(R.id.pixelGrid)
         fillRow(row1, "QWERTYUIOP", bigGrid)
         fillRow(row2, "ASDFGHJKL", bigGrid)
         fillRow(row3, "ZXCVBNM", bigGrid)
