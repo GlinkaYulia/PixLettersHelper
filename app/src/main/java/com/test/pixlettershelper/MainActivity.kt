@@ -43,30 +43,32 @@ class MainActivity : AppCompatActivity() {
                 val text = s.toString()?.uppercase() ?: ""
 
                 for(char in text){
-                    val textView = TextView(this@MainActivity).apply {
-                        this.text = char.toString()
-                        textSize = 24f
-                        setTextColor(Color.WHITE)
-                        setPadding(30,20,30,20)
-                        setBackgroundColor(Color.DKGRAY)
+                    val letterData = LetterRepository.alphabet.find { it.char == char }
 
-                        val params = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.WRAP_CONTENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        )
-                        params.setMargins(8,0,8,0)
-                        layoutParams = params
-
-                        setOnClickListener {
-                            val letterData = LetterRepository.alphabet.find { it.char == char }
-
-                            if (letterData != null){
-                                drawLetterToGrid(bigGrid, letterData,40)
-                                setupPixelClicks(bigGrid)
+                    if (letterData != null){
+                        val workingPattern = Array(7){ row ->
+                            Array(5){ col ->
+                                letterData.pattern[row][col]
                             }
                         }
+
+                    val wordItemView = layoutInflater.inflate(R.layout.item_word_letter, wordLettersLayout, false)
+
+                    val textView = wordItemView.findViewById<TextView>(R.id.word_letter_text)
+                    textView.text = char.toString()
+
+                    val smallGrid = wordItemView.findViewById<GridLayout>(R.id.word_small_grid)
+
+                    drawPatternToGrid(smallGrid, workingPattern, 10)
+
+                    wordItemView.setOnClickListener {
+                        drawPatternToGrid(bigGrid, workingPattern, 40)
+
+                        setupPixelClicks(bigGrid,workingPattern, smallGrid)
+
                     }
-                    wordLettersLayout.addView(textView)
+                    wordLettersLayout.addView(wordItemView)
+                    }
                 }
             }
         })
@@ -93,8 +95,6 @@ class MainActivity : AppCompatActivity() {
 
                 keyView.setOnClickListener {
                     drawLetterToGrid(mainGrid, letterData,40)
-
-                    setupPixelClicks(mainGrid)
 
                 }
 
@@ -143,14 +143,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupPixelClicks(gridLayout: GridLayout){
+    fun drawPatternToGrid(gridLayout: GridLayout, pattern: Array<Array<DotState>>, pixelSize: Int){
+        gridLayout.removeAllViews()
+
+        for(row in 0 until 7) {
+            for (col in 0 until 5) {
+                val state = pattern[row][col]
+
+                val pixelView = View(gridLayout.context).apply {
+                    layoutParams = GridLayout.LayoutParams().apply {
+                        width = pixelSize
+                        height = pixelSize
+                        setMargins(1, 1, 1, 1)
+                    }
+
+                    setBackgroundColor(
+                        when (state) {
+                            DotState.YES -> Color.GREEN
+                            DotState.NO -> Color.LTGRAY
+                            DotState.UNKNOWN -> Color.WHITE
+                        }
+                    )
+                    tag = Pair(row,col)
+                }
+                gridLayout.addView(pixelView)
+            }
+        }
+    }
+
+    private fun setupPixelClicks(gridLayout: GridLayout, workingPattern: Array<Array<DotState>>,smallGrid: GridLayout){
         for (i in 0 until gridLayout.childCount){
             val pixelView = gridLayout.getChildAt(i)
 
             pixelView.setOnClickListener { view ->
-                val background = view.background
 
-                val currentState = view.tag as? DotState ?: DotState.UNKNOWN
+                val (row,col) = view.tag as Pair<Int, Int>
+
+                val currentState = workingPattern[row][col]
 
                 val nextState = when(currentState) {
                     DotState.UNKNOWN -> DotState.YES
@@ -158,13 +187,15 @@ class MainActivity : AppCompatActivity() {
                     DotState.NO -> DotState.UNKNOWN
                 }
 
+                workingPattern[row][col] = nextState
+
                 view.setBackgroundColor(when(nextState) {
                     DotState.YES -> Color.GREEN
                     DotState.NO -> Color.RED
                     DotState.UNKNOWN -> Color.LTGRAY
                 })
 
-                view.tag = nextState
+                drawPatternToGrid(smallGrid, workingPattern,10)
             }
         }
     }
