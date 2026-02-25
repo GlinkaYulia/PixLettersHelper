@@ -2,7 +2,10 @@ package com.test.pixlettershelper
 
 import android.graphics.Color
 import android.os.Bundle
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
+import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,14 +29,58 @@ class MainActivity : AppCompatActivity() {
         val row2 = findViewById<LinearLayout>(R.id.row2Layout)
         val row3 = findViewById<LinearLayout>(R.id.row3Layout)
 
-        fillRow(row1, "QWERTYUIOP")
-        fillRow(row2, "ASDFGHJKL")
-        fillRow(row3, "ZXCVBNM")
+        val bigGrid = findViewById<GridLayout>(R.id.pixelGrid)
+        val wordInput = findViewById<EditText>(R.id.word_input)
+        val wordLettersLayout = findViewById<LinearLayout>(R.id.word_letters_layout)
+
+        wordInput.addTextChangedListener(object : TextWatcher{
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+
+            override fun afterTextChanged(s: Editable?) {
+                wordLettersLayout.removeAllViews()
+
+                val text = s.toString()?.uppercase() ?: ""
+
+                for(char in text){
+                    val letterData = LetterRepository.alphabet.find { it.char == char }
+
+                    if (letterData != null){
+                        val workingPattern = Array(7){ row ->
+                            Array(5){ col ->
+                                letterData.pattern[row][col]
+                            }
+                        }
+
+                    val wordItemView = layoutInflater.inflate(R.layout.item_word_letter, wordLettersLayout, false)
+
+                    val textView = wordItemView.findViewById<TextView>(R.id.word_letter_text)
+                    textView.text = char.toString()
+
+                    val smallGrid = wordItemView.findViewById<GridLayout>(R.id.word_small_grid)
+
+                    drawPatternToGrid(smallGrid, workingPattern, 10)
+
+                    wordItemView.setOnClickListener {
+                        drawPatternToGrid(bigGrid, workingPattern, 40)
+
+                        setupPixelClicks(bigGrid,workingPattern, smallGrid)
+
+                    }
+                    wordLettersLayout.addView(wordItemView)
+                    }
+                }
+            }
+        })
+
+        fillRow(row1, "QWERTYUIOP", bigGrid)
+        fillRow(row2, "ASDFGHJKL", bigGrid)
+        fillRow(row3, "ZXCVBNM", bigGrid)
 
         addBackspaceButton(row3)
     }
 
-    private fun fillRow(linearLayout: LinearLayout, keys: String){
+    private fun fillRow(linearLayout: LinearLayout, keys: String, mainGrid: GridLayout){
         for (char in keys){
             val letterData = LetterRepository.alphabet.find {it.char == char }
 
@@ -44,9 +91,10 @@ class MainActivity : AppCompatActivity() {
                 textView.text = char.toString()
 
                 val grid = keyView.findViewById<GridLayout>(R.id.small_grid)
-                drawLetterToGrid(grid,letterData, 6)
+                drawLetterToGrid(grid,letterData, 10)
 
                 keyView.setOnClickListener {
+                    drawLetterToGrid(mainGrid, letterData,40)
 
                 }
 
@@ -57,8 +105,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun addBackspaceButton(linearLayout: LinearLayout) {
         val backspaceView = android.widget.ImageButton(this).apply {
-            setImageResource(android.R.drawable.ic_input_delete) // Стандартна іконка
-            setBackgroundColor(Color.TRANSPARENT) // Прозорий фон
+            setImageResource(android.R.drawable.ic_input_delete)
+            setBackgroundColor(Color.TRANSPARENT)
             setPadding(20, 20, 20, 20)
 
             setOnClickListener {
@@ -88,8 +136,66 @@ class MainActivity : AppCompatActivity() {
                         DotState.NO -> Color.LTGRAY
                         DotState.UNKNOWN -> Color.WHITE
                     })
+                    tag = if (state == DotState.YES) DotState.YES else DotState.UNKNOWN
                 }
                 gridLayout.addView(pixelView)
+            }
+        }
+    }
+
+    fun drawPatternToGrid(gridLayout: GridLayout, pattern: Array<Array<DotState>>, pixelSize: Int){
+        gridLayout.removeAllViews()
+
+        for(row in 0 until 7) {
+            for (col in 0 until 5) {
+                val state = pattern[row][col]
+
+                val pixelView = View(gridLayout.context).apply {
+                    layoutParams = GridLayout.LayoutParams().apply {
+                        width = pixelSize
+                        height = pixelSize
+                        setMargins(1, 1, 1, 1)
+                    }
+
+                    setBackgroundColor(
+                        when (state) {
+                            DotState.YES -> Color.GREEN
+                            DotState.NO -> Color.LTGRAY
+                            DotState.UNKNOWN -> Color.WHITE
+                        }
+                    )
+                    tag = Pair(row,col)
+                }
+                gridLayout.addView(pixelView)
+            }
+        }
+    }
+
+    private fun setupPixelClicks(gridLayout: GridLayout, workingPattern: Array<Array<DotState>>,smallGrid: GridLayout){
+        for (i in 0 until gridLayout.childCount){
+            val pixelView = gridLayout.getChildAt(i)
+
+            pixelView.setOnClickListener { view ->
+
+                val (row,col) = view.tag as Pair<Int, Int>
+
+                val currentState = workingPattern[row][col]
+
+                val nextState = when(currentState) {
+                    DotState.UNKNOWN -> DotState.YES
+                    DotState.YES -> DotState.NO
+                    DotState.NO -> DotState.UNKNOWN
+                }
+
+                workingPattern[row][col] = nextState
+
+                view.setBackgroundColor(when(nextState) {
+                    DotState.YES -> Color.GREEN
+                    DotState.NO -> Color.RED
+                    DotState.UNKNOWN -> Color.LTGRAY
+                })
+
+                drawPatternToGrid(smallGrid, workingPattern,10)
             }
         }
     }
