@@ -77,7 +77,6 @@ class MainActivity : AppCompatActivity() {
         fillRow(row2, "ASDFGHJKL", bigGrid)
         fillRow(row3, "ZXCVBNM", bigGrid)
 
-        addBackspaceButton(row3)
     }
 
     private fun fillRow(linearLayout: LinearLayout, keys: String, mainGrid: GridLayout){
@@ -93,26 +92,9 @@ class MainActivity : AppCompatActivity() {
                 val grid = keyView.findViewById<GridLayout>(R.id.small_grid)
                 drawLetterToGrid(grid,letterData, 10)
 
-                keyView.setOnClickListener {
-                    drawLetterToGrid(mainGrid, letterData,40)
-
-                }
-
                 linearLayout.addView(keyView)
             }
         }
-    }
-
-    private fun addBackspaceButton(linearLayout: LinearLayout) {
-        val backspaceView = android.widget.ImageButton(this).apply {
-            setImageResource(android.R.drawable.ic_input_delete)
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(20, 20, 20, 20)
-
-            setOnClickListener {
-            }
-        }
-        linearLayout.addView(backspaceView)
     }
 
     fun drawLetterToGrid(gridLayout: GridLayout, letter: PixelLetter, pixelSize: Int){
