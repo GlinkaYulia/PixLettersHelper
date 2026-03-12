@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.LinearLayout
@@ -33,12 +34,15 @@ class MainActivity : AppCompatActivity() {
         val wordInput = findViewById<EditText>(R.id.word_input)
         val wordLettersLayout = findViewById<LinearLayout>(R.id.word_letters_layout)
 
+        val currentWordPattern = mutableListOf<Array<Array<DotState>>>()
+
         wordInput.addTextChangedListener(object : TextWatcher{
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
 
             override fun afterTextChanged(s: Editable?) {
                 wordLettersLayout.removeAllViews()
+                currentWordPattern.clear()
 
                 val text = s.toString()?.uppercase() ?: ""
 
@@ -51,6 +55,7 @@ class MainActivity : AppCompatActivity() {
                                 letterData.pattern[row][col]
                             }
                         }
+                        currentWordPattern.add(workingPattern)
 
                     val wordItemView = layoutInflater.inflate(R.layout.item_word_letter, wordLettersLayout, false)
 
@@ -77,6 +82,25 @@ class MainActivity : AppCompatActivity() {
         fillRow(row2, "ASDFGHJKL", bigGrid)
         fillRow(row3, "ZXCVBNM", bigGrid)
 
+        val applyButton = findViewById<Button>(R.id.apply_button)
+
+        applyButton.setOnClickListener {
+            val globalPattern = Array(7) { Array(5) { DotState.UNKNOWN } }
+
+
+            for(pattern in currentWordPattern){
+                for(row in 0 until 7){
+                    for(col in 0 until 5){
+                        if(pattern[row][col] == DotState.YES){
+                            globalPattern[row][col] = DotState.YES
+                        }
+                        else if (pattern[row][col] == DotState.NO) {
+                            globalPattern[row][col] = DotState.NO
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun fillRow(linearLayout: LinearLayout, keys: String, mainGrid: GridLayout){
