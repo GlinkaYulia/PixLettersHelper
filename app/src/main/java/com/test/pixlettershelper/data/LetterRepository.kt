@@ -192,7 +192,7 @@ object LetterRepository {
         )),
 
         PixelLetter('S', listOf(
-            row(0,1,1,1,1),
+            row(0,1,1,1,0),
             row(1,0,0,0,1),
             row(1,0,0,0,0),
             row(0,1,1,1,0),
