@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
+import android.widget.Button
 import android.widget.EditText
 import android.widget.GridLayout
 import android.widget.LinearLayout
@@ -18,8 +19,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.test.pixlettershelper.data.LetterRepository
 import com.test.pixlettershelper.model.DotState
 import com.test.pixlettershelper.model.PixelLetter
+import org.w3c.dom.Text
 
 class MainActivity : AppCompatActivity() {
+
+    private var activePattern: Array<Array<DotState>>? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -29,9 +34,12 @@ class MainActivity : AppCompatActivity() {
         val row2 = findViewById<LinearLayout>(R.id.row2Layout)
         val row3 = findViewById<LinearLayout>(R.id.row3Layout)
 
+        val applyButton = findViewById<Button>(R.id.apply_button)
         val bigGrid = findViewById<GridLayout>(R.id.pixelGrid)
         val wordInput = findViewById<EditText>(R.id.word_input)
         val wordLettersLayout = findViewById<LinearLayout>(R.id.word_letters_layout)
+
+        val currentWordPattern = mutableListOf<Array<Array<DotState>>>()
 
         wordInput.addTextChangedListener(object : TextWatcher{
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -39,6 +47,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun afterTextChanged(s: Editable?) {
                 wordLettersLayout.removeAllViews()
+                currentWordPattern.clear()
 
                 val text = s.toString()?.uppercase() ?: ""
 
@@ -48,9 +57,15 @@ class MainActivity : AppCompatActivity() {
                     if (letterData != null){
                         val workingPattern = Array(7){ row ->
                             Array(5){ col ->
-                                letterData.pattern[row][col]
+                                val originalState = letterData.pattern[row][col]
+                                if(originalState == DotState.YES){
+                                    DotState.YES
+                                } else{
+                                    DotState.UNKNOWN
+                                }
                             }
                         }
+                        currentWordPattern.add(workingPattern)
 
                     val wordItemView = layoutInflater.inflate(R.layout.item_word_letter, wordLettersLayout, false)
 
@@ -63,9 +78,9 @@ class MainActivity : AppCompatActivity() {
 
                     wordItemView.setOnClickListener {
                         drawPatternToGrid(bigGrid, workingPattern, 40)
-
-                        setupPixelClicks(bigGrid,workingPattern, smallGrid)
-
+                        setupPixelClicks(bigGrid, workingPattern, smallGrid)
+                        activePattern = workingPattern
+                        findViewById<Button>(R.id.apply_button).performClick()
                     }
                     wordLettersLayout.addView(wordItemView)
                     }
@@ -77,7 +92,31 @@ class MainActivity : AppCompatActivity() {
         fillRow(row2, "ASDFGHJKL", bigGrid)
         fillRow(row3, "ZXCVBNM", bigGrid)
 
-        addBackspaceButton(row3)
+        applyButton.setOnClickListener {
+            val patternToCheck = activePattern ?: currentWordPattern.firstOrNull()
+            if (patternToCheck == null) return@setOnClickListener
+            val rows = listOf(row1, row2, row3)
+            for(rowLayout in rows){
+                for (i in 0 until rowLayout.childCount){
+                    val keyView = rowLayout.getChildAt(i)
+                    val textView = keyView.findViewById<TextView>(R.id.letterText)
+
+                    val char = textView.text.toString().firstOrNull() ?: continue
+                    val letterData = LetterRepository.alphabet.find { it.char == char }
+
+                    if (letterData != null){
+                        val isMatch = doesLetterMatch(letterData, patternToCheck)
+
+                        if (isMatch){
+                            keyView.alpha = 1.0f
+                        } else{
+                            keyView.alpha = 0.3f
+                        }
+                    }
+                }
+            }
+        }
+
     }
 
     private fun fillRow(linearLayout: LinearLayout, keys: String, mainGrid: GridLayout){
@@ -93,26 +132,9 @@ class MainActivity : AppCompatActivity() {
                 val grid = keyView.findViewById<GridLayout>(R.id.small_grid)
                 drawLetterToGrid(grid,letterData, 10)
 
-                keyView.setOnClickListener {
-                    drawLetterToGrid(mainGrid, letterData,40)
-
-                }
-
                 linearLayout.addView(keyView)
             }
         }
-    }
-
-    private fun addBackspaceButton(linearLayout: LinearLayout) {
-        val backspaceView = android.widget.ImageButton(this).apply {
-            setImageResource(android.R.drawable.ic_input_delete)
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(20, 20, 20, 20)
-
-            setOnClickListener {
-            }
-        }
-        linearLayout.addView(backspaceView)
     }
 
     fun drawLetterToGrid(gridLayout: GridLayout, letter: PixelLetter, pixelSize: Int){
@@ -160,8 +182,8 @@ class MainActivity : AppCompatActivity() {
                     setBackgroundColor(
                         when (state) {
                             DotState.YES -> Color.GREEN
-                            DotState.NO -> Color.LTGRAY
-                            DotState.UNKNOWN -> Color.WHITE
+                            DotState.NO -> Color.RED
+                            DotState.UNKNOWN -> Color.LTGRAY
                         }
                     )
                     tag = Pair(row,col)
@@ -194,10 +216,30 @@ class MainActivity : AppCompatActivity() {
                     DotState.NO -> Color.RED
                     DotState.UNKNOWN -> Color.LTGRAY
                 })
-
+                val applyBtn = gridLayout.rootView.findViewById<Button>(R.id.apply_button)
+                applyBtn.performClick()
                 drawPatternToGrid(smallGrid, workingPattern,10)
             }
         }
+    }
+
+    private fun doesLetterMatch(letter: PixelLetter, globalPattern: Array<Array<DotState>>): Boolean{
+        for(row in 0 until 7) {
+            for (col in 0 until 5) {
+                val globalState = globalPattern[row][col]
+                val letterState = letter.pattern[row][col]
+
+                if (globalState == DotState.YES && letterState != DotState.YES){
+                    return false
+                }
+
+                if (globalState == DotState.NO && letterState != DotState.NO){
+                    return false
+                }
+            }
+        }
+        return true
+
     }
 
 }
